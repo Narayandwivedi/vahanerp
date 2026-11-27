@@ -20,7 +20,7 @@ import { DonePopup, ScheduleForm } from '../components/MaintenancePopups';
 import { ReadingPopup } from './MeterReadings';
 import BreakdownPopup from '../components/BreakdownPopup';
 import BreakdownTable from '../components/BreakdownTable';
-import { formatDowntime, summarizeBreakdowns } from '../utils/breakdown';
+import { summarizeBreakdowns } from '../utils/breakdown';
 import { closingOf, formatMeter, meterUnitOf, openingOf, runOf } from '../utils/meter';
 import { EmptyState, ErrorBox, Loading, Page, PageHeader, TD, TH } from '../components/ui';
 
@@ -253,10 +253,7 @@ export default function VehicleDetail() {
             <>
               <div className="flex flex-wrap gap-x-5 gap-y-1 border-b border-slate-200 px-5 py-3 text-sm">
                 <span><span className="text-slate-500">Breakdowns</span> <b>{history.count}</b>{history.onTrip ? <span className="text-slate-500"> ({history.onTrip} on trips)</span> : ''}</span>
-                <span><span className="text-slate-500">Total cost</span> <b className="text-rose-700">{formatRupees(history.cost)}</b></span>
-                <span><span className="text-slate-500">Downtime</span> <b>{formatDowntime(history.hours)}</b></span>
                 {history.topCause && <span><span className="text-slate-500">Most common</span> <b>{history.topCause}</b></span>}
-                {history.open > 0 && <span className="badge-red">{history.open} not repaired</span>}
               </div>
               <BreakdownTable rows={breakdowns} showVehicle={false} onEdit={(row) => setPopup({ type: 'breakdown', record: row })} onDelete={(row) => remove(`/breakdowns/${row._id}`, 'breakdown')} />
             </>
