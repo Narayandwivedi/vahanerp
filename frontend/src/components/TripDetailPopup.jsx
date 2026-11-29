@@ -117,6 +117,8 @@ export default function TripDetailPopup({ tripId, onClose }) {
             <Detail label="Charged Distance" value={toNumber(trip.distanceKm) ? `${formatNumber(trip.distanceKm, 0)} km` : trip.billingBasis === 'per_km' && toNumber(trip.quantity) ? `${formatNumber(trip.quantity, 0)} km` : DASH} />
             <Detail label="Starting KM" value={num(trip.startKm, 0)} />
             <Detail label="Ending KM" value={num(trip.endKm, 0)} />
+            <Detail label="Trip Distance" value={toNumber(trip.tripKm) ? `${formatNumber(trip.tripKm, 0)} km` : DASH} />
+            <Detail label="Load" value={toNumber(trip.loadQuantity) ? `${formatNumber(trip.loadQuantity, 3)} ${trip.loadUnit || 'ton'}` : DASH} />
             <Detail label="Total KM" value={totalKm ? `${formatNumber(totalKm, 0)} km` : DASH} />
           </Details>
         </FormSection>
@@ -125,6 +127,7 @@ export default function TripDetailPopup({ tripId, onClose }) {
           <Details>
             <Detail label="Material" value={textOr(trip.material)} />
             <Detail label="Material By" value={suppliesMaterial ? 'We supplied' : 'Party loaded own'} />
+            {suppliesMaterial && <Detail label="Material Quantity" value={toNumber(trip.materialQuantity) ? `${formatNumber(trip.materialQuantity, 3)} ${trip.materialUnit || 'ton'}` : DASH} />}
             <Detail label="Billing Type" value={trip.billingBasis ? getBasisLabel(trip.billingBasis) : DASH} />
             <Detail label="Quantity" value={toNumber(trip.quantity) ? `${formatNumber(trip.quantity, 3)}${unit ? ` ${unit}` : ''}` : DASH} />
             <Detail label="Rate" value={toNumber(trip.rate) ? `${formatRupees(trip.rate)}${unit ? `/${unit}` : ''}` : DASH} />

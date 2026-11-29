@@ -28,6 +28,11 @@ const paidText = (total, paid, word = "Paid") => {
   return toNumber(paid) > 0 ? `${rupees(due)} due` : "Credit";
 };
 
+const CAUSE_TEXT = {
+  engine: "Engine", tyre: "Tyre / Puncture", brake: "Brake", clutch_gearbox: "Clutch / Gearbox", electrical: "Electrical / Battery",
+  suspension: "Suspension / Spring", cooling: "Radiator / Cooling", fuel_system: "Fuel System", hydraulic: "Hydraulic", accident: "Accident", other: "Other",
+};
+
 const SUMMARIES = {
   trip: async (doc, userId) => ({
     date: doc.date || null,
@@ -74,6 +79,12 @@ const SUMMARIES = {
     detail: join([await vehicleNoOf(doc.vehicleId, userId), doc.paidTo, doc.notes]),
     amount: toNumber(doc.amount),
   }),
+  breakdown: async (doc, userId) => ({
+    date: doc.date || null,
+    title: doc.breakdownNo ? `Breakdown ${doc.breakdownNo}` : "Breakdown",
+    detail: join([await vehicleNoOf(doc.vehicleId, userId), CAUSE_TEXT[doc.category] || "", doc.location]),
+    amount: 0,
+  }),
 };
 
 const summarizer = (entity) => SUMMARIES[entity];
@@ -116,10 +127,13 @@ const DETAILS = {
       line("Driver", await nameFrom(Employee, doc.driverId, userId, "name")),
       line("Bill To", await partyNameOf(doc.partyId, userId)),
       line("Route", [doc.from, doc.to].filter(Boolean).join(" → ")),
+      line("Distance", toNumber(doc.tripKm) > 0 ? `${doc.tripKm} km` : ""),
+      line("Load", toNumber(doc.loadQuantity) > 0 ? `${doc.loadQuantity} ${doc.loadUnit || "ton"}` : ""),
       line("Charge", chargeText(doc.billingBasis || "per_trip", doc.quantity, doc.rate, doc.distanceKm)),
       line("Transport", rupees(doc.freightAmount ?? total)),
       line("Material", doc.material ? `${doc.material}${doc.materialBy === "me" ? " (we supplied)" : " (party loads)"}` : ""),
       ...(doc.materialBy === "me" ? [
+        line("Material Quantity", toNumber(doc.materialQuantity) > 0 ? `${doc.materialQuantity} ${doc.materialUnit || "ton"}` : ""),
         line("Bought From", (await partyNameOf(doc.materialSupplierId, userId)) || "Cash"),
         line("Buy Cost", toNumber(doc.materialCost) > 0 ? rupees(doc.materialCost) : ""),
         line("Paid to Supplier", doc.materialSupplierId && toNumber(doc.materialCost) > 0
@@ -186,6 +200,19 @@ const DETAILS = {
     line("Paid To", doc.paidTo),
     line("Mode", modeText(doc.mode)),
     line("Odometer", toNumber(doc.odometer) > 0 ? qty(doc.odometer) : ""),
+    line("Notes", doc.notes),
+  ],
+  breakdown: async (doc, userId) => [
+    line("Breakdown No.", doc.breakdownNo || "Given when saved"),
+    line("Date", [dayText(doc.date), doc.time].filter(Boolean).join(" · ")),
+    line("Vehicle", await vehicleNoOf(doc.vehicleId, userId)),
+    line("On a Trip", doc.onTrip ? (await nameFrom(Trip, doc.tripId, userId, "tripNo")) || "Yes" : "No"),
+    line("Driver", await nameFrom(Employee, doc.driverId, userId, "name")),
+    line("Location", doc.location),
+    line("Meter Reading", toNumber(doc.odometer) > 0 ? qty(doc.odometer) : ""),
+    line("Cause", CAUSE_TEXT[doc.category] || ""),
+    line("Severity", doc.severity === "major" ? "Major (towed / workshop)" : "Minor (on the spot)"),
+    line("Reason", doc.reason),
     line("Notes", doc.notes),
   ],
 };

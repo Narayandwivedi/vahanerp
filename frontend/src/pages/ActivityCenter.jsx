@@ -12,6 +12,7 @@ import TripPopup from '../components/TripPopup';
 import DieselPopup from '../components/DieselPopup';
 import PaymentPopup from '../components/PaymentPopup';
 import ExpensePopup from '../components/ExpensePopup';
+import BreakdownPopup from '../components/BreakdownPopup';
 import { ReadingPopup } from './MeterReadings';
 import { EmptyState, ErrorBox, Loading, Page, PageHeader } from '../components/ui';
 import { OptionSelect } from '../components/Pickers';
@@ -342,6 +343,7 @@ function Waiting({ onChanged }) {
       {editingChange?.entity === 'payment' && <PaymentPopup payment={editRecord(editingChange)} approve={approveEdited} onClose={() => setEditingChange(null)} />}
       {editingChange?.entity === 'expense' && <ExpensePopup expense={editRecord(editingChange)} approve={approveEdited} onClose={() => setEditingChange(null)} />}
       {editingChange?.entity === 'reading' && <ReadingPopup reading={editRecord(editingChange)} approve={approveEdited} onClose={() => setEditingChange(null)} />}
+      {editingChange?.entity === 'breakdown' && <BreakdownPopup breakdown={editRecord(editingChange)} approve={approveEdited} onClose={() => setEditingChange(null)} />}
       {viewing && (
         <EntryDetailPopup
           changeId={viewing.id}
@@ -521,6 +523,7 @@ function AllEntries() {
       {editing?.entity === 'payment' && <PaymentPopup payment={editing.doc} onClose={closeEdit} onSaved={reload} />}
       {editing?.entity === 'expense' && <ExpensePopup expense={editing.doc} onClose={closeEdit} onSaved={reload} />}
       {editing?.entity === 'reading' && <ReadingPopup reading={editing.doc} onClose={closeEdit} onSaved={reload} />}
+      {editing?.entity === 'breakdown' && <BreakdownPopup breakdown={editing.doc} onClose={closeEdit} onSaved={reload} />}
     </section>
   );
 }

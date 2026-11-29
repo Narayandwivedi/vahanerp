@@ -1,4 +1,4 @@
-import { Fuel, Gauge, HandCoins, Route, Send, Wallet } from 'lucide-react';
+import { CarFront, Fuel, Gauge, HandCoins, Route, Send, Wallet } from 'lucide-react';
 
 // The entries a staff login can be allowed to add (keys match the server's "can add" switches)
 export const STAFF_ENTRIES = [
@@ -8,6 +8,7 @@ export const STAFF_ENTRIES = [
   { key: 'received', label: 'Money Received', icon: HandCoins, tone: 'bg-emerald-50 text-emerald-700 ring-emerald-100' },
   { key: 'paid', label: 'Money Paid', icon: Send, tone: 'bg-amber-50 text-amber-700 ring-amber-100' },
   { key: 'reading', label: 'Meter Reading', icon: Gauge, tone: 'bg-slate-100 text-slate-700 ring-slate-200' },
+  { key: 'breakdown', label: 'Breakdown', icon: CarFront, tone: 'bg-red-50 text-red-700 ring-red-100' },
 ];
 
 // How a staff login may change the entries it added
@@ -34,6 +35,7 @@ const ENTITY_LOOK = {
   payment: { icon: HandCoins, tone: 'bg-emerald-50 text-emerald-700 ring-emerald-100' },
   reading: { icon: Gauge, tone: 'bg-slate-100 text-slate-700 ring-slate-200' },
   expense: { icon: Wallet, tone: 'bg-rose-50 text-rose-700 ring-rose-100' },
+  breakdown: { icon: CarFront, tone: 'bg-red-50 text-red-700 ring-red-100' },
 };
 export const entityLook = (entity, title = '') => {
   if (entity === 'payment' && /paid/i.test(title)) return { icon: Send, tone: 'bg-amber-50 text-amber-700 ring-amber-100' };

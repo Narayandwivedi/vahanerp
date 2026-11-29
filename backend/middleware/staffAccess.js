@@ -14,6 +14,7 @@ const ENTRY_ROUTES = {
   payments: (req) => (req.body?.type === "paid" ? "paid" : "received"),
   "meter-readings": () => "reading",
   expenses: () => "expense",
+  breakdowns: () => "breakdown",
 };
 
 // Lists the entry forms read

@@ -1,4 +1,5 @@
-const { Breakdown, Expense, Trip, Employee } = require("../models");
+const { summarizer } = require("../utils/activity");
+const { Expense, Trip, Employee } = require("../models");
 const { idOf } = require("../utils/common");
 const { refuse, ownVehicle } = require("../utils/guards");
 const { refreshVehicleKm } = require("../utils/stock");
@@ -14,6 +15,9 @@ const validDate = (value) => {
 const clearOldExpenses = (userId, doc) => Expense.deleteMany({ userId, breakdownId: doc._id });
 
 const crudOptions = {
+  // Staff can add these; see utils/crud.js
+  entity: "breakdown",
+  summarize: summarizer("breakdown"),
   sort: { date: -1, createdAt: -1 },
   populate: [
     { path: "vehicleId", select: "vehicleNo category meterUnit" },

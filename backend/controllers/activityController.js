@@ -1,8 +1,8 @@
-const { PendingChange, Staff, Trip, DieselEntry, Payment, MeterReading, Expense } = require("../models");
+const { PendingChange, Staff, Trip, DieselEntry, Payment, MeterReading, Expense, Breakdown } = require("../models");
 const { registry } = require("../utils/crud");
 const { summarizer, detailsOf } = require("../utils/activity");
 const { DAY_MS } = require("../utils/common");
-const { hidesTripMoney, redactTrip, redactTripSummary } = require("../utils/tripMoney");
+const { hidesTripMoney, tripForStaff, redactTripSummary } = require("../utils/tripMoney");
 
 /**
  * Activity Center.
@@ -19,6 +19,7 @@ const ENTRY_MODELS = [
   { entity: "reading", Model: MeterReading, populate: "vehicleId" },
   // Expenses made by trips, diesel, stock or payroll show under those entries
   { entity: "expense", Model: Expense, populate: "vehicleId", extra: { source: "manual" } },
+  { entity: "breakdown", Model: Breakdown, populate: "vehicleId tripId driverId" },
 ];
 
 const refuse = (res, status, message) => res.status(status).json({ message });
@@ -207,7 +208,7 @@ const mine = async (req, res) => {
     // Only their own entries come with the full record, to open for editing
     rows: rows.map(({ doc, ...row }) => {
       const full = row.by.id === staffId ? doc : undefined;
-      return { ...shown(row.entity, row), mine: row.by.kind === "staff" && row.by.id === staffId, doc: hide && row.entity === "trip" ? redactTrip(full) : full };
+      return { ...shown(row.entity, row), mine: row.by.kind === "staff" && row.by.id === staffId, doc: row.entity === "trip" ? tripForStaff(req, full) : full };
     }),
     changes: changes.map(changeRow).map((change) => (hide && change.entity === "trip" ? { ...change, summary: redactTripSummary(change.summary), before: redactTripSummary(change.before) } : change)),
   });

@@ -73,10 +73,20 @@ const BUILT_IN_EXPENSE_TYPES = [PUNCTURE_EXPENSE, 'Toll'];
 const EMPTY_EXPENSE = { category: '', amount: '', notes: '', date: '' };
 const isPuncture = (row) => row.category === PUNCTURE_EXPENSE;
 
+// Units the material we supply is counted in (same list as backend/models/Trip.js)
+const MATERIAL_UNITS = [
+  { value: 'ton', label: 'Ton' },
+  { value: 'cft', label: 'CFT' },
+  { value: 'brass', label: 'Brass' },
+  { value: 'bag', label: 'Bag' },
+  { value: 'trolley', label: 'Trolley' },
+  { value: 'unit', label: 'Unit' },
+];
+
 const EMPTY = {
   date: todayInput(), vehicleId: '', partyId: '', from: '', to: '', material: '', materialBy: 'party', materialAmount: '',
-  materialSupplierId: '', materialCost: '', materialCostPaid: '', materialCostMode: 'cash',
-  billingBasis: 'per_trip', quantity: '1', rate: '', distanceKm: '',
+  materialQuantity: '', materialUnit: 'ton', materialSupplierId: '', materialCost: '', materialCostPaid: '', materialCostMode: 'cash',
+  billingBasis: 'per_trip', quantity: '1', rate: '', distanceKm: '', tripKm: '', loadQuantity: '', loadUnit: 'ton',
   driverId: '', hireBasis: '', hireQuantity: '', hireRate: '', expenses: [EMPTY_EXPENSE], status: 'completed', notes: '',
   receivedAmount: '', receivedMode: 'cash',
 };
@@ -121,8 +131,13 @@ const fromTrip = (trip) => ({
   vehicleId: idOf(trip.vehicleId),
   partyId: idOf(trip.partyId),
   distanceKm: trip.distanceKm || '',
+  tripKm: trip.tripKm || '',
+  loadQuantity: trip.loadQuantity || '',
+  loadUnit: trip.loadUnit || 'ton',
   materialBy: trip.materialBy || 'party',
   materialAmount: trip.materialAmount || '',
+  materialQuantity: trip.materialQuantity || '',
+  materialUnit: trip.materialUnit || 'ton',
   materialSupplierId: idOf(trip.materialSupplierId),
   materialCost: trip.materialCost || '',
   materialCostPaid: trip.materialSupplierId && trip.materialCostPaid ? String(trip.materialCostPaid) : '',
@@ -160,6 +175,9 @@ export default function TripPopup({ trip = null, preset = {}, onClose, onSaved, 
   const { isStaff, staff } = useAuth();
   // A staff login the owner keeps from prices: no rate, bill, payment or owner pay on the form
   const hideMoney = isStaff && Boolean(staff?.hideTripMoney);
+  // Distance / quantity the owner lets this staff login enter (and see)
+  const canDistance = !isStaff || staff?.tripDistance !== false;
+  const canQuantity = !isStaff || staff?.tripQuantity !== false;
   const [form, setForm] = useState(() => (trip ? fromTrip(trip) : { ...EMPTY, ...preset }));
   // Which field a new party is added for: Bill To ('partyId') or Bought From ('materialSupplierId')
   const [addingParty, setAddingParty] = useState(null);
@@ -227,8 +245,13 @@ export default function TripPopup({ trip = null, preset = {}, onClose, onSaved, 
   const changeBasis = (nextBasis) => {
     if (nextBasis === basis) return;
     setForm((prev) => {
-      const quantity = nextBasis === 'per_trip' ? '1' : '';
-      return { ...prev, billingBasis: nextBasis, quantity, rate: '', distanceKm: '', ...hireDefaults(vehicle, nextBasis, quantity) };
+      // The distance / load already typed (e.g. by staff) becomes the quantity of a km / ton / cft charge
+      let quantity = '';
+      if (nextBasis === 'per_trip') quantity = '1';
+      else if (nextBasis === 'per_km') quantity = prev.tripKm ? String(prev.tripKm) : '';
+      else if (['per_ton', 'per_cft', 'per_ton_km'].includes(nextBasis)) quantity = prev.loadQuantity ? String(prev.loadQuantity) : '';
+      const distanceKm = nextBasis === 'per_ton_km' && prev.tripKm ? String(prev.tripKm) : '';
+      return { ...prev, billingBasis: nextBasis, quantity, rate: '', distanceKm, ...hireDefaults(vehicle, nextBasis, quantity) };
     });
   };
 
@@ -454,6 +477,9 @@ export default function TripPopup({ trip = null, preset = {}, onClose, onSaved, 
   const askHireKm = hireBasis === 'per_ton_km' && partyKm === null;
 
   const routeLabel = (route) => `${route.from} → ${route.to}`;
+  // The charge already asks the km (per km, per ton per km) or the load (per ton, per cft, per ton per km)
+  const showTripKm = canDistance && (hideMoney || !['per_km', 'per_ton_km'].includes(basis));
+  const showLoad = canQuantity && (hideMoney || !['per_ton', 'per_cft', 'per_ton_km'].includes(basis));
 
   return (
     <>
@@ -535,8 +561,30 @@ export default function TripPopup({ trip = null, preset = {}, onClose, onSaved, 
           </div>
           )}
 
+          {/* Distance and load of every trip; when the charge is by km / ton / cft its own fields ask them instead.
+              Staff kept from prices always see both. */}
+          {!isMachinery && (showTripKm || showLoad) && (
+            <div className={`grid gap-3 md:gap-4 ${showTripKm && showLoad ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+              {showTripKm && (
+                <Field label="Distance" htmlFor="trip-km">
+                  <MoneyInput id="trip-km" prefix="" suffix="km" value={form.tripKm} onChange={(value) => set('tripKm', value)} placeholder="How many km" />
+                </Field>
+              )}
+              {showLoad && (
+                <div className="grid grid-cols-[1fr_110px] gap-2">
+                  <Field label="Load (quantity carried)" htmlFor="trip-load">
+                    <MoneyInput id="trip-load" prefix="" value={form.loadQuantity} onChange={(value) => set('loadQuantity', value)} placeholder="How much" />
+                  </Field>
+                  <Field label="Unit" htmlFor="trip-load-unit">
+                    <OptionSelect id="trip-load-unit" options={MATERIAL_UNITS} value={form.loadUnit} onChange={(value) => set('loadUnit', value)} coverField />
+                  </Field>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Staff kept from prices see only how much (a machine's hours); how it is charged and the rate are the owner's */}
-          {(!hideMoney || (isMachinery && askQuantity)) && (
+          {(!hideMoney || (isMachinery && askQuantity && canQuantity)) && (
           <div className={`grid gap-3 md:gap-4 ${hideMoney ? 'grid-cols-1 sm:grid-cols-2' : basis === 'per_ton_km' ? 'grid-cols-2 sm:grid-cols-4' : askQuantity ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'}`}>
             {/* How the party is charged, then the rate, then how much */}
             {!hideMoney && <Field label="Charge By" required htmlFor="trip-basis">
@@ -596,10 +644,18 @@ export default function TripPopup({ trip = null, preset = {}, onClose, onSaved, 
           {suppliesMaterial ? (
             <>
               {/* What, and where it was bought */}
-              <div className={`grid grid-cols-1 gap-3 md:gap-4 ${hideMoney ? '' : 'sm:grid-cols-2'}`}>
+              <div className={`grid grid-cols-1 gap-3 md:gap-4 ${hideMoney ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
                 <Field label="Which material" required htmlFor="trip-material" actionNextToLabel action={<AddLink onClick={() => setAddingMaterial(true)}>New Material</AddLink>}>
                   <OptionSelect id="trip-material" options={materialOptions.map((name) => ({ value: name, label: name }))} value={form.material} onChange={(value) => set('material', value)} emptyLabel="Select material" required coverField />
                 </Field>
+                {canQuantity && <div className="grid grid-cols-[1fr_110px] gap-2">
+                  <Field label="Quantity" htmlFor="trip-material-qty">
+                    <MoneyInput id="trip-material-qty" prefix="" value={form.materialQuantity} onChange={(value) => set('materialQuantity', value)} placeholder="How much" />
+                  </Field>
+                  <Field label="Unit" htmlFor="trip-material-unit">
+                    <OptionSelect id="trip-material-unit" options={MATERIAL_UNITS} value={form.materialUnit} onChange={(value) => set('materialUnit', value)} coverField />
+                  </Field>
+                </div>}
                 {!hideMoney && <Field label="Bought From" hint="The party you bought it from, or Cash" actionNextToLabel action={<AddLink onClick={() => setAddingParty('materialSupplierId')}>Add Party</AddLink>}>
                   <PartySelect parties={parties} value={form.materialSupplierId} onChange={(value) => set('materialSupplierId', value)} prefer={['supplier']} allowEmpty emptyLabel="Cash" coverField />
                 </Field>}

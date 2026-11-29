@@ -13,7 +13,8 @@ import { DriverSelect, SearchableSelect, VehicleSelect } from './Pickers';
 import { Field, MoneyInput } from './ui';
 
 // A vehicle breakdown: which vehicle, when, where, why, and on a trip or not
-export default function BreakdownPopup({ breakdown = null, preset = {}, onClose, onSaved }) {
+// approve(payload): opened from the Activity Center to change a staff entry; Save approves it with these changes
+export default function BreakdownPopup({ breakdown = null, preset = {}, onClose, onSaved, approve = null }) {
   const { vehicles } = useMasters();
   const { data: drivers } = useFetch('/payroll/employees', { role: 'driver' }, []);
   const [form, setForm] = useState(() => (breakdown
@@ -68,9 +69,9 @@ export default function BreakdownPopup({ breakdown = null, preset = {}, onClose,
         driverId: form.driverId, location: form.location, odometer: form.odometer, category: form.category || 'other',
         reason: form.reason, severity: form.severity, notes: form.notes,
       };
-      if (breakdown?._id) await apiClient.put(`/breakdowns/${breakdown._id}`, payload);
-      else await apiClient.post('/breakdowns', payload);
-      toast.success('Breakdown saved');
+      const saved = approve ? await approve(payload) : breakdown?._id ? await apiClient.put(`/breakdowns/${breakdown._id}`, payload) : await apiClient.post('/breakdowns', payload);
+      // A staff save with "save on approval" waits for the owner
+      if (!approve) toast.success(saved?.pendingApproval ? 'Sent to the owner for approval' : 'Breakdown saved');
       onSaved?.();
       onClose();
     } catch (error) {
@@ -82,7 +83,8 @@ export default function BreakdownPopup({ breakdown = null, preset = {}, onClose,
 
   return (
     <FormPopup
-      title={breakdown?._id ? `Edit Breakdown ${breakdown.breakdownNo || ''}` : 'Add Breakdown'}
+      title={approve ? 'Edit & Approve' : breakdown?._id ? `Edit Breakdown ${breakdown.breakdownNo || ''}` : 'Add Breakdown'}
+      submitLabel={approve ? 'Save & Approve' : 'Save'}
       subtitle="Which vehicle broke down, when, and why"
       onClose={onClose}
       onSubmit={handleSubmit}

@@ -34,7 +34,10 @@ function StaffPopup({ staff = null, onClose, onSaved }) {
     editDays: staff?.editDays ?? 5,
     seeOwnerEntries: staff?.seeOwnerEntries ?? false,
     needsApproval: staff?.needsApproval ?? true,
-    hideTripMoney: staff?.hideTripMoney ?? false,
+    // New logins: no rate, but distance and quantity
+    hideTripMoney: staff?.hideTripMoney ?? true,
+    tripDistance: staff?.tripDistance ?? true,
+    tripQuantity: staff?.tripQuantity ?? true,
     isActive: staff?.isActive ?? true,
   }));
   const [saving, setSaving] = useState(false);
@@ -96,7 +99,25 @@ function StaffPopup({ staff = null, onClose, onSaved }) {
         </div>
       </FormSection>
 
-      <FormSection number={3} title="Editing" tone="amber" hint="Only entries they added themselves. They can never delete.">
+      <FormSection number={3} title="On a Trip" tone="sky" hint="What they can enter on a trip. What they cannot enter, they do not see either; you fill it in.">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          {[
+            { key: 'tripDistance', label: 'Distance', hint: 'Km of the trip', checked: form.tripDistance, onChange: (value) => set('tripDistance', value) },
+            { key: 'tripQuantity', label: 'Quantity', hint: 'Load carried, material quantity, machine hours', checked: form.tripQuantity, onChange: (value) => set('tripQuantity', value) },
+            { key: 'rate', label: 'Rate & Amount', hint: 'Rate, bill, payment, material price, owner pay', checked: !form.hideTripMoney, onChange: (value) => set('hideTripMoney', !value) },
+          ].map((item) => (
+            <label key={item.key} className={`flex cursor-pointer items-start gap-2 rounded-lg px-3 py-2 ring-1 transition ${item.checked ? 'bg-white ring-sky-300' : 'bg-slate-50 ring-slate-200'}`}>
+              <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-sky-600" checked={item.checked} onChange={(event) => item.onChange(event.target.checked)} />
+              <span className="min-w-0">
+                <span className={`block text-sm font-semibold ${item.checked ? 'text-slate-800' : 'text-slate-400'}`}>{item.label}</span>
+                <span className="block text-[11px] text-slate-500">{item.hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </FormSection>
+
+      <FormSection number={4} title="Editing" tone="amber" hint="Only entries they added themselves. They can never delete.">
         <div className="grid gap-2">
           {EDIT_MODES.map((mode) => (
             <label key={mode.value} className={`flex cursor-pointer items-start gap-2.5 rounded-lg px-3 py-2.5 ring-1 transition ${form.editMode === mode.value ? 'bg-white ring-amber-400' : 'bg-white/60 ring-slate-200 hover:ring-slate-300'}`}>
@@ -115,10 +136,9 @@ function StaffPopup({ staff = null, onClose, onSaved }) {
         </div>
       </FormSection>
 
-      <FormSection number={4} title="Rights" tone="indigo">
+      <FormSection number={5} title="Rights" tone="indigo">
         <div className="grid gap-2">
           <Toggle checked={form.needsApproval} onChange={(value) => set('needsApproval', value)} label="Save on approval" hint="New entries wait in the Activity Center until you approve them." />
-          <Toggle checked={form.hideTripMoney} onChange={(value) => set('hideTripMoney', value)} label="Hide trip rate & amount" hint="They enter the trip (vehicle, party, route, quantity, expenses) but never see or set the rate, bill or payment. You fill those in." />
           <Toggle checked={form.seeOwnerEntries} onChange={(value) => set('seeOwnerEntries', value)} label="See owner's entries" hint="Also see your entries (view only). Otherwise they see only their own." />
           {staff && <Toggle checked={form.isActive} onChange={(value) => set('isActive', value)} label="Login active" hint="Switch off to stop this login at once without deleting it." />}
         </div>
@@ -153,7 +173,7 @@ export default function StaffSettings() {
       request_after_days: `Edits directly up to ${staff.editDays ?? 5} days, older on request`,
     }[staff.editMode || 'none'],
     staff.seeOwnerEntries ? "Sees owner's entries" : '',
-    staff.hideTripMoney ? 'Trip rates hidden' : '',
+    `Trip: ${[staff.tripDistance !== false && 'distance', staff.tripQuantity !== false && 'quantity', !staff.hideTripMoney && 'rate'].filter(Boolean).join(', ') || 'no distance, quantity or rate'}`,
   ].filter(Boolean).join(' · ');
 
   const addsText = (staff) => {

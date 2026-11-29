@@ -1,7 +1,7 @@
 const { Schema, owner, text, makeModel } = require("./schemaHelpers");
 
 // The entries a staff login can be allowed to add, one switch each
-const STAFF_ENTRY_TYPES = ["trip", "diesel", "received", "paid", "reading", "expense"];
+const STAFF_ENTRY_TYPES = ["trip", "diesel", "received", "paid", "reading", "expense", "breakdown"];
 
 /**
  * A staff login of an account (userId = the owner). Staff sign in with their mobile and password,
@@ -26,8 +26,12 @@ const staffSchema = new Schema(
     canEdit: { type: Boolean, default: false },
     // Also sees the owner's entries (read only), not just their own
     seeOwnerEntries: { type: Boolean, default: false },
-    // Enters trips without seeing or setting the rate and amounts; the owner prices them
-    hideTripMoney: { type: Boolean, default: false },
+    // What they enter on a trip (and see): the rate & amounts, the distance, the quantity carried.
+    // hideTripMoney on: no rate, bill or payment; the owner prices the trip. New logins start with it on.
+    hideTripMoney: { type: Boolean, default: true },
+    tripDistance: { type: Boolean, default: true },
+    // The load, the material quantity and a machine's hours / days
+    tripQuantity: { type: Boolean, default: true },
     // What they add waits in the Activity Center until the owner approves it
     needsApproval: { type: Boolean, default: true },
     notes: text,

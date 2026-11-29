@@ -32,6 +32,8 @@ const sanitizeStaff = (staff) => ({
   editDays: staff.editDays ?? 5,
   seeOwnerEntries: Boolean(staff.seeOwnerEntries),
   hideTripMoney: Boolean(staff.hideTripMoney),
+  tripDistance: staff.tripDistance !== false,
+  tripQuantity: staff.tripQuantity !== false,
   needsApproval: staff.needsApproval !== false,
 });
 // A staff login sees only the company's name, not the owner's account details

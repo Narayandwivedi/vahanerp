@@ -12,6 +12,7 @@ import TripPopup from '../components/TripPopup';
 import DieselPopup from '../components/DieselPopup';
 import ExpensePopup from '../components/ExpensePopup';
 import PaymentPopup from '../components/PaymentPopup';
+import BreakdownPopup from '../components/BreakdownPopup';
 import { ReadingPopup } from './MeterReadings';
 import { EmptyState, Loading } from '../components/ui';
 
@@ -105,7 +106,7 @@ export default function StaffHome() {
           {allowed.length === 0 ? (
             <p className="px-4 pb-4 pt-1 text-xs text-slate-300">The owner has not allowed any entries for you yet.</p>
           ) : (
-            <div className="grid grid-cols-3 gap-2 p-3 sm:grid-cols-6">
+            <div className="grid grid-cols-3 gap-2 p-3 sm:grid-cols-4">
               {allowed.map(({ key, label, icon: Icon, tone }) => (
                 <button
                   key={key}
@@ -199,6 +200,7 @@ export default function StaffHome() {
       {popup === 'expense' && <ExpensePopup onClose={closePopup} onSaved={reload} />}
       {(popup === 'received' || popup === 'paid') && <PaymentPopup preset={{ type: popup }} onClose={closePopup} onSaved={reload} />}
       {popup === 'reading' && <ReadingPopup onClose={closePopup} onSaved={reload} />}
+      {popup === 'breakdown' && <BreakdownPopup onClose={closePopup} onSaved={reload} />}
 
       {/* Changing one of their own */}
       {editing?.entity === 'trip' && <TripPopup trip={editing.doc} onClose={closePopup} onSaved={reload} />}
@@ -206,6 +208,7 @@ export default function StaffHome() {
       {editing?.entity === 'expense' && <ExpensePopup expense={editing.doc} onClose={closePopup} onSaved={reload} />}
       {editing?.entity === 'payment' && <PaymentPopup payment={editing.doc} onClose={closePopup} onSaved={reload} />}
       {editing?.entity === 'reading' && <ReadingPopup reading={editing.doc} onClose={closePopup} onSaved={reload} />}
+      {editing?.entity === 'breakdown' && <BreakdownPopup breakdown={editing.doc} onClose={closePopup} onSaved={reload} />}
     </div>
   );
 }

@@ -1,5 +1,8 @@
 const { Schema, ObjectId, owner, ref, money, text, TRIP_BASES, makeModel } = require("./schemaHelpers");
 
+// Units a load (or the material I supply) is counted in
+const MATERIAL_UNITS = ["ton", "cft", "brass", "bag", "trolley", "unit"];
+
 const tripSchema = new Schema(
   {
     ...owner,
@@ -15,6 +18,9 @@ const tripSchema = new Schema(
     materialBy: { type: String, enum: ["party", "me"], default: "party" },
     // materialAmount: the selling price billed to the trip's party (partyId)
     materialAmount: money,
+    // How much material I supplied, and in what unit (staff can fill this even with prices hidden)
+    materialQuantity: money,
+    materialUnit: { type: String, enum: MATERIAL_UNITS, default: "ton" },
     // Where I bought the material I supplied: the supplier (empty = bought for cash / my own stock),
     // what it cost me, and what I paid the supplier on the spot (the rest is owed in the supplier's ledger)
     materialSupplierId: ref("Party"),
@@ -25,6 +31,11 @@ const tripSchema = new Schema(
     // Trips, km or tons as the basis asks; per ton per km: the tons, with the km in distanceKm
     quantity: { type: Number, default: 1, min: 0 },
     distanceKm: money,
+    // Every trip's distance and how much the vehicle carried, whatever the way it is charged;
+    // when the charge is by km / ton / cft they are the same as its quantity. Staff can always enter these.
+    tripKm: money,
+    loadQuantity: money,
+    loadUnit: { type: String, enum: MATERIAL_UNITS, default: "ton" },
     rate: money,
     // freightAmount: the transport charge; amount: what the party is billed (transport + any material I supplied)
     freightAmount: money,
@@ -66,5 +77,6 @@ const tripSchema = new Schema(
 tripSchema.index({ userId: 1, date: -1 });
 
 const Trip = makeModel("Trip", tripSchema);
+Trip.MATERIAL_UNITS = MATERIAL_UNITS;
 
 module.exports = Trip;
