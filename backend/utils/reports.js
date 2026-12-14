@@ -159,6 +159,26 @@ const partyLedger = async (userId, partyId, asOf = new Date()) => {
     details: `${trip.vehicleId?.vehicleNo || ""} ${route(trip)}${trip.materialBy === "me" && trip.materialAmount ? ` · incl. ${trip.material || "material"} sold ₹${toNumber(trip.materialAmount)}` : ""}`.trim(),
     debit: toNumber(trip.amount),
     credit: 0,
+    // For the party statement: what the trip was and how it was charged
+    trip: {
+      vehicleNo: trip.vehicleId?.vehicleNo || "",
+      from: trip.from,
+      to: trip.to,
+      material: trip.material,
+      billingBasis: trip.billingBasis,
+      quantity: toNumber(trip.quantity),
+      distanceKm: toNumber(trip.distanceKm),
+      rate: toNumber(trip.rate),
+      freightAmount: toNumber(trip.freightAmount),
+      materialAmount: toNumber(trip.materialAmount),
+      materialQuantity: toNumber(trip.materialQuantity),
+      materialUnit: trip.materialUnit,
+      tripKm: toNumber(trip.tripKm),
+      loadQuantity: toNumber(trip.loadQuantity),
+      loadUnit: trip.loadUnit,
+      receivedAmount: toNumber(trip.receivedAmount),
+      notes: trip.notes,
+    },
   }));
   // Money the party paid on the trip itself
   billedTrips.filter((trip) => toNumber(trip.receivedAmount) > 0).forEach((trip) => rows.push({

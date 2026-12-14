@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const { Vehicle, Trip, Contract } = require("../models");
+const { Vehicle, Trip, Contract, User } = require("../models");
 const { monthRange, round2, toNumber } = require("../utils/common");
 const reports = require("../utils/reports");
 const { mileageReport } = require("../utils/mileage");
@@ -27,7 +27,10 @@ const balances = async (req, res) => {
 const partyLedger = async (req, res) => {
   const ledger = await reports.partyLedger(req.userId, req.params.id);
   if (!ledger) return res.status(404).json({ message: "Party not found" });
-  res.json(ledger);
+  // The business letterhead, for the party statement PDF
+  const owner = await User.findById(req.userId, "name companyName mobile address gstin").lean();
+  const business = owner ? { name: owner.companyName || owner.name, mobile: owner.mobile, address: owner.address, gstin: owner.gstin } : {};
+  res.json({ ...ledger, business });
 };
 
 // ?months=3|6|12|0 (0 = all time) &vehicleId=

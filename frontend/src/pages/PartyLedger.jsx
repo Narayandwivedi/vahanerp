@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { ArrowDownLeft, ArrowUpRight, HandCoins, IndianRupee, Printer, Scale } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, FileDown, HandCoins, IndianRupee, Printer, Scale } from 'lucide-react';
+import { toast } from 'react-toastify';
 import useFetch from '../utils/useFetch';
 import { formatDate, formatRupees } from '../utils/format';
 import { getPartyTypeLabel } from '../utils/constants';
 import StatCard from '../components/StatCard';
 import PaymentPopup from '../components/PaymentPopup';
 import BulkRatePopup from '../components/BulkRatePopup';
+import PartyStatementPopup from '../components/PartyStatementPopup';
+import { exportPartyStatement } from '../utils/partyStatement';
 import { EmptyState, ErrorBox, Loading, Page, PageHeader, PanelHeader, TD, TH } from '../components/ui';
 
 const balanceText = (balance) => {
@@ -19,6 +22,29 @@ export default function PartyLedger() {
   const { data, loading, error, reload } = useFetch(`/reports/party-ledger/${id}`);
   const [payment, setPayment] = useState(null);
   const [showBulkRate, setShowBulkRate] = useState(false);
+  const [showStatement, setShowStatement] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  // Statement of a month, dates or the lifetime, as PDF (download / view / WhatsApp) or Excel
+  const handleExportStatement = async (format, fromDay, toDay, options) => {
+    setExporting(true);
+    // The tab is opened now, while the click still counts, or the browser would block it
+    const viewTab = format === 'view' ? window.open('', '_blank') : null;
+    try {
+      const { done, notesMissing } = await exportPartyStatement({ partyId: id, format, fromDay, toDay, viewTab, ...options });
+      setShowStatement(false);
+      if (done === 'view') toast.success('Statement opened', { autoClose: 1200 });
+      else if (done === 'shared') toast.success('Statement shared', { autoClose: 1200 });
+      else if (done === 'whatsapp') toast.info('Statement downloaded. Attach it in the WhatsApp chat that opened');
+      else if (notesMissing) toast.info('Statement downloaded. No trip in this period has notes');
+      else if (done !== 'cancelled') toast.success('Statement downloaded', { autoClose: 1200 });
+    } catch (err) {
+      viewTab?.close();
+      toast.error(err.message || 'Could not export the statement');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   if (loading && !data) return <Page><Loading /></Page>;
   if (!data) return <Page><ErrorBox message={error || 'Party not found'} /></Page>;
@@ -29,6 +55,7 @@ export default function PartyLedger() {
     <Page>
       <PageHeader title={party.name} subtitle={`${getPartyTypeLabel(party.type)}${party.mobile ? ` · ${party.mobile}` : ''}${party.address ? ` · ${party.address}` : ''}`}>
         <button type="button" className="btn-secondary no-print" onClick={() => window.print()}><Printer size={16} /> Print</button>
+        <button type="button" className="btn-secondary no-print" onClick={() => setShowStatement(true)} title="Statement of a month or dates, as PDF or Excel"><FileDown size={16} /> Statement</button>
         <button type="button" className="btn-secondary no-print" onClick={() => setShowBulkRate(true)}><IndianRupee size={16} /> Bulk Rate</button>
         <button type="button" className="btn-secondary no-print" onClick={() => setPayment({ type: 'paid' })}><ArrowUpRight size={16} /> Pay</button>
         <button type="button" className="btn-primary no-print" onClick={() => setPayment({ type: 'received' })}><HandCoins size={16} /> Receive</button>
@@ -94,6 +121,7 @@ export default function PartyLedger() {
         <p className="border-t border-slate-100 px-5 py-2.5 text-xs text-slate-500">Dr: the party owes you. Cr: you owe the party. Monthly rent is added month by month up to today.</p>
       </section>
 
+      {showStatement && <PartyStatementPopup partyName={party.name} busy={exporting} onExport={handleExportStatement} onClose={() => setShowStatement(false)} />}
       {showBulkRate && <BulkRatePopup party={party} onClose={() => setShowBulkRate(false)} onSaved={reload} />}
       {payment && <PaymentPopup preset={{ partyId: party._id, type: payment.type }} onClose={() => setPayment(null)} onSaved={reload} />}
     </Page>
