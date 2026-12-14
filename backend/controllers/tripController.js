@@ -171,4 +171,65 @@ const crudOptions = {
   },
 };
 
-module.exports = { crudOptions };
+// How far a trip went and what it carried, from its distance / load or, on older trips, from how it was charged
+const tripMeasures = (trip) => {
+  const basis = trip.billingBasis;
+  const quantity = toNumber(trip.quantity);
+  const load = toNumber(trip.loadQuantity);
+  const km = toNumber(trip.tripKm) || (basis === "per_km" ? quantity : basis === "per_ton_km" ? toNumber(trip.distanceKm) : 0);
+  const tons = (trip.loadUnit || "ton") === "ton" && load ? load : ["per_ton", "per_ton_km"].includes(basis) ? quantity : 0;
+  const cft = trip.loadUnit === "cft" && load ? load : basis === "per_cft" ? quantity : 0;
+  return { km, tons, cft };
+};
+
+// Bases a bulk rate can put trips on; "keep" leaves each trip charged its own way, only the rate changes
+const BULK_BASES = ["keep", "per_trip", "per_km", "per_ton", "per_ton_km", "per_cft"];
+
+// The quantity (and km) a trip is charged on in a basis, or a reason it cannot be
+const chargeIn = (trip, basis) => {
+  if (basis === "keep") return { billingBasis: trip.billingBasis, quantity: trip.quantity, distanceKm: trip.distanceKm };
+  if (trip.billingBasis === "per_hour" || trip.billingBasis === "per_day") return { skip: "Machine work (by hour / day)" };
+  const { km, tons, cft } = tripMeasures(trip);
+  if (basis === "per_trip") return { billingBasis: basis, quantity: 1, distanceKm: 0 };
+  if (basis === "per_km") return km ? { billingBasis: basis, quantity: km, distanceKm: 0 } : { skip: "No km" };
+  if (basis === "per_ton") return tons ? { billingBasis: basis, quantity: tons, distanceKm: 0 } : { skip: "No tons" };
+  if (basis === "per_cft") return cft ? { billingBasis: basis, quantity: cft, distanceKm: 0 } : { skip: "No cft" };
+  if (!tons) return { skip: "No tons" };
+  if (!km) return { skip: "No km" };
+  return { billingBasis: basis, quantity: tons, distanceKm: km };
+};
+
+/**
+ * POST /trips/bulk-rate { ids, basis, rate } (owner): put one rate, and the way it is charged, on many trips.
+ * Each trip is saved the way its form would save it, so the bill, payment status and ledger follow.
+ * Trips without the km / tons the basis needs, or already paid more than the new bill, are skipped.
+ */
+const bulkRate = async (req, res) => {
+  const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String) : [];
+  const basis = String(req.body?.basis || "keep");
+  const rate = toNumber(req.body?.rate);
+  if (!ids.length) throw refuse("Pick the trips");
+  if (!BULK_BASES.includes(basis)) throw refuse("Choose how the trips are charged");
+  if (!(rate >= 0)) throw refuse("Enter the rate");
+  const { registry } = require("../utils/crud");
+  const trips = await Trip.find({ _id: { $in: ids }, userId: req.userId });
+  let updated = 0;
+  const skipped = [];
+  for (const doc of trips) {
+    const old = doc.toObject();
+    const charge = chargeIn(old, basis);
+    if (charge.skip) {
+      skipped.push({ id: String(doc._id), tripNo: doc.tripNo, reason: charge.skip });
+      continue;
+    }
+    try {
+      await registry.trip.updateDoc(req, doc, { ...old, ...charge, rate });
+      updated += 1;
+    } catch (error) {
+      skipped.push({ id: String(doc._id), tripNo: doc.tripNo, reason: error.message || "Could not save" });
+    }
+  }
+  res.json({ updated, skipped });
+};
+
+module.exports = { crudOptions, bulkRate };

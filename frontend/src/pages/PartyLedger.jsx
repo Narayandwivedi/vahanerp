@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { ArrowDownLeft, ArrowUpRight, HandCoins, Printer, Scale } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, HandCoins, IndianRupee, Printer, Scale } from 'lucide-react';
 import useFetch from '../utils/useFetch';
 import { formatDate, formatRupees } from '../utils/format';
 import { getPartyTypeLabel } from '../utils/constants';
 import StatCard from '../components/StatCard';
 import PaymentPopup from '../components/PaymentPopup';
+import BulkRatePopup from '../components/BulkRatePopup';
 import { EmptyState, ErrorBox, Loading, Page, PageHeader, PanelHeader, TD, TH } from '../components/ui';
 
 const balanceText = (balance) => {
@@ -17,6 +18,7 @@ export default function PartyLedger() {
   const { id } = useParams();
   const { data, loading, error, reload } = useFetch(`/reports/party-ledger/${id}`);
   const [payment, setPayment] = useState(null);
+  const [showBulkRate, setShowBulkRate] = useState(false);
 
   if (loading && !data) return <Page><Loading /></Page>;
   if (!data) return <Page><ErrorBox message={error || 'Party not found'} /></Page>;
@@ -27,6 +29,7 @@ export default function PartyLedger() {
     <Page>
       <PageHeader title={party.name} subtitle={`${getPartyTypeLabel(party.type)}${party.mobile ? ` · ${party.mobile}` : ''}${party.address ? ` · ${party.address}` : ''}`}>
         <button type="button" className="btn-secondary no-print" onClick={() => window.print()}><Printer size={16} /> Print</button>
+        <button type="button" className="btn-secondary no-print" onClick={() => setShowBulkRate(true)}><IndianRupee size={16} /> Bulk Rate</button>
         <button type="button" className="btn-secondary no-print" onClick={() => setPayment({ type: 'paid' })}><ArrowUpRight size={16} /> Pay</button>
         <button type="button" className="btn-primary no-print" onClick={() => setPayment({ type: 'received' })}><HandCoins size={16} /> Receive</button>
       </PageHeader>
@@ -91,6 +94,7 @@ export default function PartyLedger() {
         <p className="border-t border-slate-100 px-5 py-2.5 text-xs text-slate-500">Dr: the party owes you. Cr: you owe the party. Monthly rent is added month by month up to today.</p>
       </section>
 
+      {showBulkRate && <BulkRatePopup party={party} onClose={() => setShowBulkRate(false)} onSaved={reload} />}
       {payment && <PaymentPopup preset={{ partyId: party._id, type: payment.type }} onClose={() => setPayment(null)} onSaved={reload} />}
     </Page>
   );
